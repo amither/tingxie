@@ -3,8 +3,10 @@ import { h } from './dom.js';
 import { createRecognizer } from '../platform/letters.js';
 import { assembleCells } from '../core/assemble.js';
 
-const CELL_W = 84;
-const CELL_H = 112;
+// 每格的大小（CSS 像素）。样式表里不写死尺寸，以这里为准
+const CELL_W = 126;
+const CELL_H = 168;
+const INK_W = 7; // 笔画粗细（只影响显示，识别时会重新按统一粗细画）
 const EXTRA_CELLS = 3; // 留出短语里的空格和写错时的余量
 
 // 只数字母；短语的空格也要占一格，所以留 EXTRA_CELLS 个余量
@@ -50,6 +52,7 @@ export function createPad(recognizer, word) {
 
     const dpr = window.devicePixelRatio || 1;
     pad.width = CELL_W * dpr; pad.height = CELL_H * dpr;
+    pad.style.width = CELL_W + 'px'; pad.style.height = CELL_H + 'px';
     const ctx = pad.getContext('2d');
     ctx.scale(dpr, dpr);
     cell.redraw = () => {
@@ -58,7 +61,7 @@ export function createPad(recognizer, word) {
         ctx.strokeStyle = k === 2 ? '#fca5a5' : '#cbd5e1'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(4, CELL_H * f); ctx.lineTo(CELL_W - 4, CELL_H * f); ctx.stroke();
       });
-      ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#1f2937'; ctx.lineWidth = INK_W; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (const s of cell.strokes) {
         ctx.beginPath(); ctx.moveTo(...s[0]);
         for (const p of s.length > 1 ? s.slice(1) : [s[0]]) ctx.lineTo(...p);
