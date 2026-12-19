@@ -64,7 +64,7 @@ export async function render(root, { navigate }) {
             h('td', { class: 'muted' }, `盒${c.box} · ${dueText(c, now)}`),
             h('td', {}, h('div', { class: 'row' },
               h('button', { class: 'small secondary', onclick: () => edit(c) }, '改'),
-              h('button', { class: 'small secondary', onclick: async () => { await putCards([{ ...c, box: 0, dueAt: 0, reps: 0, lapses: 0, firstSeenAt: null }]); reload(); } }, '重置'),
+              h('button', { class: 'small secondary', onclick: async () => { await putCards([{ ...c, box: 0, dueAt: 0, reps: 0, lapses: 0, firstSeenAt: null, lastCorrectOn: null }]); reload(); } }, '重置'),
               h('button', { class: 'small danger', onclick: async () => { if (confirm(`删除 ${c.en}？`)) { await deleteCard(c.id); reload(); } } }, '删'))));
         })));
     }),

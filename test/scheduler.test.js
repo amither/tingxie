@@ -26,17 +26,42 @@ test('gradeCorrect: 盒子 +1，按间隔算到期日（当天零点起算）', 
   assert.ok(!isNew(c));
 });
 
-test('gradeCorrect: 逐级拉长间隔，封顶 30 天', () => {
+test('gradeCorrect: 逐级拉长间隔，封顶 30 天（不同天依次写对）', () => {
   let c = card();
   const dues = [];
-  for (let i = 0; i < 7; i++) { c = gradeCorrect(c, NOW); dues.push([c.box, c.dueAt]); }
+  for (let i = 0; i < 7; i++) {
+    c = gradeCorrect(c, new Date(2026, 10, 10 + i, 15, 30));
+    dues.push([c.box, c.dueAt]);
+  }
   assert.deepEqual(dues.map((d) => d[0]), [1, 2, 3, 4, 5, 5, 5]);
-  assert.equal(dues[1][1], day(3));
-  assert.equal(dues[2][1], day(7));
-  assert.equal(dues[3][1], day(14));
-  assert.equal(dues[4][1], day(30));
-  assert.equal(dues[6][1], day(30));
+  assert.deepEqual(dues.map((d) => d[1]), [day(1), day(4), day(9), day(17), day(34), day(35), day(36)]);
   assert.deepEqual(INTERVAL_DAYS, [0, 1, 3, 7, 14, 30]);
+});
+
+test('gradeCorrect: 同一天多次写对只升一级，到期时间不变', () => {
+  const a = gradeCorrect(card(), NOW);
+  assert.equal(a.box, 1);
+  const b = gradeCorrect(a, new Date(2026, 10, 10, 21, 0)); // 同一天晚上
+  assert.equal(b.box, 1);
+  assert.equal(b.dueAt, day(1));
+  const c = gradeCorrect(b, new Date(2026, 10, 11, 8, 0)); // 第二天
+  assert.equal(c.box, 2);
+  assert.equal(c.dueAt, day(4));
+});
+
+test('gradeCorrect: 旧数据没有 lastCorrectOn 字段时照常升级', () => {
+  const old = card();
+  delete old.lastCorrectOn;
+  assert.equal(gradeCorrect(old, NOW).box, 1);
+});
+
+test('gradeCorrect: 写错后重试写对也算当天已写对，同一天再写对不升级', () => {
+  const c = markRetryCorrect(markWrong(card({ box: 2 }), NOW), NOW);
+  assert.equal(c.box, 0);
+  const sameDay = gradeCorrect(c, new Date(2026, 10, 10, 20, 0));
+  assert.equal(sameDay.box, 0);
+  assert.equal(sameDay.dueAt, day(1)); // 仍是明天，不会变成今天到期
+  assert.equal(gradeCorrect(c, new Date(2026, 10, 11, 8, 0)).box, 1);
 });
 
 test('markWrong: 盒子归 0，lapses +1，立即到期', () => {

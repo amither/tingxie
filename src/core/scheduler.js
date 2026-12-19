@@ -22,6 +22,7 @@ export function newCard({ en, zh, batch }, now = new Date()) {
     box: 0, dueAt: 0, reps: 0, lapses: 0,
     createdAt: now.getTime(),
     firstSeenAt: null,
+    lastCorrectOn: null, // 上次写对（计入升级）的本地日期零点；同一个词每天最多升一级
   };
 }
 
@@ -29,20 +30,28 @@ export const isNew = (c) => c.firstSeenAt == null;
 
 const seenAt = (c, now) => (c.firstSeenAt == null ? now.getTime() : c.firstSeenAt);
 
-// 第一次就写对
+// 写对：盒子 +1，按间隔算下次到期日。同一个词同一天最多升一级：当天已经写对过，就不再升级、到期日也不变
 export function gradeCorrect(c, now) {
+  const today = dayStart(now, 0);
+  if (c.lastCorrectOn === today) return { ...c, reps: c.reps + 1 };
   const box = Math.min(c.box + 1, MAX_BOX);
-  return { ...c, box, dueAt: dayStart(now, INTERVAL_DAYS[box]), reps: c.reps + 1, firstSeenAt: seenAt(c, now) };
+  return {
+    ...c, box, dueAt: dayStart(now, INTERVAL_DAYS[box]), reps: c.reps + 1,
+    firstSeenAt: seenAt(c, now), lastCorrectOn: today,
+  };
 }
 
-// 写错：归零，本轮末尾会再出现
+// 写错：归零，本轮原地重写
 export function markWrong(c, now) {
   return { ...c, box: 0, lapses: c.lapses + 1, dueAt: now.getTime(), firstSeenAt: seenAt(c, now) };
 }
 
-// 写错后重试才写对：盒子保持 0，明天再考
+// 写错后重试才写对：盒子保持 0，明天再考；也算当天已经写对过，同一天再写对不升级
 export function markRetryCorrect(c, now) {
-  return { ...c, box: 0, dueAt: dayStart(now, 1), firstSeenAt: seenAt(c, now) };
+  return {
+    ...c, box: 0, dueAt: dayStart(now, 1),
+    firstSeenAt: seenAt(c, now), lastCorrectOn: dayStart(now, 0),
+  };
 }
 
 function newAvailable(cards, now, newPerDay) {

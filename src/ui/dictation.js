@@ -31,8 +31,9 @@ export async function render(root, { navigate }) {
   }
   if (picked.length === 0) { navigate('home'); return; }
 
-  // 是否影响复习计划：额外练习都不影响；自选时，没到期的词写对不影响（写错照常记录）
-  const affectsSchedule = (c) => !practice && (!custom || isNew(c) || c.dueAt <= now0);
+  // 是否影响复习计划：额外练习写对也照常升级（同一个词每天最多升一级，在 gradeCorrect 里限制）；
+  // 自选时，没到期的词写对不影响（写错照常记录）
+  const affectsSchedule = (c) => !custom || isNew(c) || c.dueAt <= now0;
   const label = practice ? '额外练习 · ' : custom ? '自选 · ' : '';
 
   const byId = new Map(picked.map((c) => [c.id, c]));
@@ -88,7 +89,7 @@ export async function render(root, { navigate }) {
       const ok = normalize(widget.value()) === normalize(card.en);
       const outcome = answer(session, ok);
       const now = new Date();
-      // 提前复习写对的词不改变它的复习计划；写错仍然照常记录
+      // 写对照常升级，同一天同一个词只升一级；写错照常记录
       const updated = outcome === 'correct' ? (affectsSchedule(card) ? gradeCorrect(card, now) : card)
         : outcome === 'retry-correct' ? markRetryCorrect(card, now)
         : markWrong(card, now); // wrong / wrong-again：每次写错都记一次
