@@ -98,21 +98,18 @@ test('pickSession: 先取到期词，盒子低优先，同盒子按到期时间'
   assert.deepEqual(ids, ['c', 'b', 'a']);
 });
 
-test('pickSession: 有新词时只出新词，最多每轮词数，不混入到期词', () => {
+test('pickSession: 先出新词，新词不够每轮词数时用到期词补足', () => {
   const due = seen({ id: 'due', dueAt: day(-1) });
   const fresh = [1, 2, 3, 4].map((i) => card({ id: 'n' + i, createdAt: i }));
-  const ids = pickSession([due, ...fresh], NOW, { sessionSize: 3 }).map((x) => x.id);
-  assert.deepEqual(ids, ['n1', 'n2', 'n3']);
-  const more = pickSession([due, ...fresh], NOW, { sessionSize: 10 }).map((x) => x.id);
-  assert.deepEqual(more, ['n1', 'n2', 'n3', 'n4']); // 新词不到 10 个也不用到期词补
+  assert.deepEqual(pickSession([due, ...fresh], NOW, { sessionSize: 3 }).map((x) => x.id), ['n1', 'n2', 'n3']); // 新词够，不混入到期词
+  assert.deepEqual(pickSession([due, ...fresh], NOW, { sessionSize: 10 }).map((x) => x.id), ['n1', 'n2', 'n3', 'n4', 'due']); // 新词不够，补到期词
 });
 
-test('pickSession: 新词全部学完后，才出到期的复习词', () => {
+test('pickSession: 新词全部学完后，就只出到期的复习词', () => {
   const due = seen({ id: 'due', dueAt: day(-1) });
   const fresh = [1, 2, 3].map((i) => card({ id: 'n' + i, createdAt: i }));
-  assert.deepEqual(pickSession([due, ...fresh], NOW, { sessionSize: 10 }).map((x) => x.id), ['n1', 'n2', 'n3']);
-  const learned = fresh.map((c) => ({ ...c, firstSeenAt: NOW.getTime(), box: 1, dueAt: day(-1) }));
-  assert.deepEqual(pickSession([due, ...learned], NOW, { sessionSize: 10 }).map((x) => x.id), ['due', 'n1', 'n2', 'n3']);
+  const learned = fresh.map((c) => ({ ...c, firstSeenAt: NOW.getTime(), box: 1, dueAt: day(1) })); // 今天学完，明天才到期
+  assert.deepEqual(pickSession([due, ...learned], NOW, { sessionSize: 10 }).map((x) => x.id), ['due']);
 });
 
 test('pickSession: 没有可出的词返回空数组', () => {
@@ -201,10 +198,10 @@ test('dueCards: 只含今天到期的学过的词，按复习优先级排序（�
   assert.equal(dueCards([future, fresh], NOW).length, 0);
 });
 
-test('pickSession: sessionSize 为 all 时，有新词就出全部新词，没有新词再出全部到期词', () => {
+test('pickSession: sessionSize 为 all 时，全部新词和全部到期词都出', () => {
   const due = [1, 2, 3].map((i) => seen({ id: 'd' + i, dueAt: day(-i), box: 1 }));
   const fresh = [1, 2, 3, 4].map((i) => card({ id: 'n' + i, createdAt: i }));
-  assert.deepEqual(pickSession([...due, ...fresh], NOW, { sessionSize: 'all' }).map((x) => x.id), ['n1', 'n2', 'n3', 'n4']);
+  assert.deepEqual(pickSession([...due, ...fresh], NOW, { sessionSize: 'all' }).map((x) => x.id), ['n1', 'n2', 'n3', 'n4', 'd3', 'd2', 'd1']);
   assert.deepEqual(pickSession(due, NOW, { sessionSize: 'all' }).map((x) => x.id), ['d3', 'd2', 'd1']);
 });
 

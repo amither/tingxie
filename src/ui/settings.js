@@ -77,8 +77,8 @@ export async function render(root, { navigate }) {
     const all = sizeMode.value === 'all';
     sizeRow.style.display = all ? 'none' : '';
     sizeHint.textContent = all
-      ? '每轮把新词全部听完；没有新词时，再复习到期的词。'
-      : '每轮最多写这么多个词（优先出新词，新词学完后复习到期词）。';
+      ? '每轮把新词和到期的复习词都听完。'
+      : '每轮最多写这么多个词（先出新词，新词不够时用到期复习词补足）。';
   };
   sizeMode.addEventListener('change', syncSize);
   syncSize();
