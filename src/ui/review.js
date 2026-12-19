@@ -18,6 +18,7 @@ export async function render(root, { navigate }) {
           h('td', { class: 'muted' }, `盒${c.box}`))))),
     h('div', { class: 'row' },
       due.length ? h('button', { onclick: () => navigate('dictation') }, '开始听写') : '',
+      h('button', { class: 'secondary', onclick: () => navigate('rules') }, '复习规则'),
       h('button', { class: 'secondary', onclick: () => navigate('home') }, '返回')),
   );
 }

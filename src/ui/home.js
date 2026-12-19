@@ -22,7 +22,9 @@ export async function render(root, { navigate }) {
     nodes.push(
       h('div', { class: 'card' },
         h('div', {}, `今天要复习 ${due} 个词，新词 ${newAvail} 个`),
-        h('div', { class: 'row' }, h('button', { class: 'secondary small', onclick: () => navigate('review') }, `查看今天要复习的词（${due}）`))),
+        h('div', { class: 'row' },
+          h('button', { class: 'secondary small', onclick: () => navigate('review') }, `查看今天要复习的词（${due}）`),
+          h('button', { class: 'secondary small', onclick: () => navigate('rules') }, '复习规则'))),
       h('button', { class: 'big', disabled: nothing && !canPractice, onclick: () => navigate('dictation') },
         !nothing ? '开始听写' : canPractice ? '今天都完成啦 🎉 再练一轮' : '今天都完成啦 🎉'),
       h('div', { class: 'row' },

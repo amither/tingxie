@@ -7,6 +7,7 @@ const routes = {
   import: () => import('./ui/import.js'),
   words: () => import('./ui/words.js'),
   review: () => import('./ui/review.js'),
+  rules: () => import('./ui/rules.js'),
   settings: () => import('./ui/settings.js'),
 };
 
