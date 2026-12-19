@@ -85,15 +85,13 @@ export function dueCards(cards, now) {
 // 每轮词数：正整数，或 'all' 表示全部要复习的词（不限每轮词数）
 const roundSize = (sessionSize) => (sessionSize === 'all' ? Infinity : sessionSize);
 
-export function pickSession(cards, now, { sessionSize, newPerRound }) {
-  const byBatch = batchOrder(cards);
+// 每次优先听写新词：只要还有新词，本轮只出新词（最多每轮词数，最近导入的批次优先）；
+// 新词全部学完后，才出到期的复习词
+export function pickSession(cards, now, { sessionSize }) {
   const size = roundSize(sessionSize);
-  // 先取新词：每轮最多 newPerRound 个，最近导入的批次优先
-  const pool = cards.filter(isNew).sort(byBatch);
-  const fresh = pool.slice(0, Math.min(size, newPerRound));
-  // 名额有剩余再用到期词补
-  const due = dueCards(cards, now).slice(0, size - fresh.length);
-  return fresh.concat(due);
+  const fresh = cards.filter(isNew).sort(batchOrder(cards)).slice(0, size);
+  if (fresh.length) return fresh;
+  return dueCards(cards, now).slice(0, size);
 }
 
 // 今天的任务做完后的“额外练习”：只练学过的词，最容易忘的优先（盒子低、到期早）。
@@ -107,8 +105,8 @@ export function pickPractice(cards, size, exclude = new Set()) {
   return fresh.concat(repeats).slice(0, roundSize(size));
 }
 
-export function summary(cards, now, { sessionSize, newPerRound }) {
+export function summary(cards, now, { sessionSize }) {
   const due = dueCards(cards, now).length;
   const freshCount = cards.filter(isNew).length;
-  return { due, newAvail: Math.min(freshCount, roundSize(sessionSize ?? Infinity), newPerRound) };
+  return { due, newAvail: Math.min(freshCount, roundSize(sessionSize ?? Infinity)) };
 }

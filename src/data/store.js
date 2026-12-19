@@ -1,7 +1,7 @@
 const DB_NAME = 'tingxie';
 const DB_VERSION = 1;
 // inputMode：'pad' 应用自带的手写板（自己识别）；'keyboard' 输入框 + iPad 系统手写输入法
-export const DEFAULT_SETTINGS = { sessionSize: 10, newPerRound: 5, inputMode: 'pad' };
+export const DEFAULT_SETTINGS = { sessionSize: 10, inputMode: 'pad' };
 
 let dbPromise;
 function db() {
@@ -36,10 +36,10 @@ export const deleteCard = (id) => run('cards', 'readwrite', (s) => { s.delete(id
 const getMeta = (key) => run('meta', 'readonly', (s) => s.get(key));
 const setMeta = (key, value) => run('meta', 'readwrite', (s) => { s.put(value, key); });
 
-// 旧版本把设置叫 newPerDay（每天新词上限），迁移成 newPerRound（每轮新词上限）
+// 旧版本的新词个数设置（newPerDay / newPerRound）已经不用了，读取时丢掉
 function normalizeSettings(stored) {
-  const { newPerDay, ...rest } = stored ?? {};
-  return { ...DEFAULT_SETTINGS, ...rest, newPerRound: rest.newPerRound ?? newPerDay ?? DEFAULT_SETTINGS.newPerRound };
+  const { newPerDay, newPerRound, ...rest } = stored ?? {};
+  return { ...DEFAULT_SETTINGS, ...rest };
 }
 
 export async function getSettings() {

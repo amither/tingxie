@@ -86,7 +86,7 @@ test('函数不修改入参', () => {
   assert.equal(c.box, 0);
 });
 
-const SETTINGS = { sessionSize: 10, newPerRound: 5 };
+const SETTINGS = { sessionSize: 10 };
 const seen = (over) => card({ firstSeenAt: day(-3), ...over });
 
 test('pickSession: 先取到期词，盒子低优先，同盒子按到期时间', () => {
@@ -98,35 +98,33 @@ test('pickSession: 先取到期词，盒子低优先，同盒子按到期时间'
   assert.deepEqual(ids, ['c', 'b', 'a']);
 });
 
-test('pickSession: 先取新词，名额有剩余再用到期词补', () => {
+test('pickSession: 有新词时只出新词，最多每轮词数，不混入到期词', () => {
   const due = seen({ id: 'due', dueAt: day(-1) });
   const fresh = [1, 2, 3, 4].map((i) => card({ id: 'n' + i, createdAt: i }));
-  const ids = pickSession([due, ...fresh], NOW, { sessionSize: 3, newPerRound: 5 }).map((x) => x.id);
-  assert.deepEqual(ids, ['n1', 'n2', 'n3']); // 新词已占满，到期词排不上
-  const more = pickSession([due, ...fresh], NOW, { sessionSize: 10, newPerRound: 2 }).map((x) => x.id);
-  assert.deepEqual(more, ['n1', 'n2', 'due']); // 新词受每轮新词上限约束，余下名额给到期词
+  const ids = pickSession([due, ...fresh], NOW, { sessionSize: 3 }).map((x) => x.id);
+  assert.deepEqual(ids, ['n1', 'n2', 'n3']);
+  const more = pickSession([due, ...fresh], NOW, { sessionSize: 10 }).map((x) => x.id);
+  assert.deepEqual(more, ['n1', 'n2', 'n3', 'n4']); // 新词不到 10 个也不用到期词补
 });
 
-test('pickSession: 每轮新词上限按轮算，不扣当天已出现过的新词', () => {
-  const todays = [1, 2].map((i) => card({ id: 't' + i, firstSeenAt: NOW.getTime(), dueAt: day(1), box: 1 }));
-  const fresh = [1, 2, 3, 4].map((i) => card({ id: 'n' + i, createdAt: i }));
-  const ids = pickSession([...todays, ...fresh], NOW, { sessionSize: 10, newPerRound: 3 }).map((x) => x.id);
-  assert.deepEqual(ids, ['n1', 'n2', 'n3']);
-  // 这一轮答完后再开下一轮，仍然可以出 3 个新词
-  const after = [...todays.map((c) => ({ ...c, box: 2, dueAt: day(2) })), ...fresh.map((c, i) => (i < 3 ? { ...c, firstSeenAt: NOW.getTime(), box: 1, dueAt: day(1) } : c))];
-  assert.deepEqual(pickSession(after, new Date(2026, 10, 10, 16, 0), { sessionSize: 10, newPerRound: 3 }).map((x) => x.id), ['n4']);
+test('pickSession: 新词全部学完后，才出到期的复习词', () => {
+  const due = seen({ id: 'due', dueAt: day(-1) });
+  const fresh = [1, 2, 3].map((i) => card({ id: 'n' + i, createdAt: i }));
+  assert.deepEqual(pickSession([due, ...fresh], NOW, { sessionSize: 10 }).map((x) => x.id), ['n1', 'n2', 'n3']);
+  const learned = fresh.map((c) => ({ ...c, firstSeenAt: NOW.getTime(), box: 1, dueAt: day(-1) }));
+  assert.deepEqual(pickSession([due, ...learned], NOW, { sessionSize: 10 }).map((x) => x.id), ['due', 'n1', 'n2', 'n3']);
 });
 
 test('pickSession: 没有可出的词返回空数组', () => {
   assert.deepEqual(pickSession([], NOW, SETTINGS), []);
 });
 
-test('summary: 统计到期词与下一轮可出的新词数（受每轮词数和每轮新词上限限制）', () => {
+test('summary: 统计到期词与下一轮可出的新词数（受每轮词数和剩余新词数限制）', () => {
   const due = seen({ id: 'due', dueAt: day(-1) });
   const fresh = [1, 2, 3].map((i) => card({ id: 'n' + i }));
-  assert.deepEqual(summary([due, ...fresh], NOW, { sessionSize: 10, newPerRound: 2 }), { due: 1, newAvail: 2 });
-  assert.deepEqual(summary([due, ...fresh], NOW, { sessionSize: 2, newPerRound: 5 }), { due: 1, newAvail: 2 });
-  assert.deepEqual(summary([due, ...fresh], NOW, { sessionSize: 'all', newPerRound: 5 }), { due: 1, newAvail: 3 });
+  assert.deepEqual(summary([due, ...fresh], NOW, { sessionSize: 10 }), { due: 1, newAvail: 3 });
+  assert.deepEqual(summary([due, ...fresh], NOW, { sessionSize: 2 }), { due: 1, newAvail: 2 });
+  assert.deepEqual(summary([due, ...fresh], NOW, { sessionSize: 'all' }), { due: 1, newAvail: 3 });
 });
 
 test('newCard: 没有 crypto.randomUUID（局域网 http）时仍能生成不重复的 id', () => {
@@ -148,21 +146,21 @@ test('pickSession: 新词优先从最近导入的批次选，批内保持导入�
     mk('old1', 'L7', 100), mk('old2', 'L7', 101),
     mk('new2', 'L8', 201), mk('new1', 'L8', 200),
   ];
-  const ids = pickSession(cards, NOW, { sessionSize: 3, newPerRound: 5 }).map((x) => x.id);
+  const ids = pickSession(cards, NOW, { sessionSize: 3 }).map((x) => x.id);
   assert.deepEqual(ids, ['new1', 'new2', 'old1']);
 });
 
 test('pickSession: 到期词同一盒子、到期时间相同时，最近导入的批次优先，批内保持导入顺序', () => {
   const mk = (id, batch, createdAt) => seen({ id, batch, createdAt, box: 1, dueAt: day(-1) });
   const cards = [mk('old1', 'L7', 100), mk('old2', 'L7', 101), mk('new2', 'L8', 201), mk('new1', 'L8', 200), mk('oldest', 'L6', 50)];
-  const ids = pickSession(cards, NOW, { sessionSize: 10, newPerRound: 0 }).map((x) => x.id);
+  const ids = pickSession(cards, NOW, { sessionSize: 10 }).map((x) => x.id);
   assert.deepEqual(ids, ['new1', 'new2', 'old1', 'old2', 'oldest']);
 });
 
 test('pickSession: 同盒子内到期早的仍然在前，不受导入时间影响', () => {
   const newer = seen({ id: 'newer', batch: 'L9', createdAt: 900, box: 1, dueAt: day(0) });
   const overdue = seen({ id: 'overdue', batch: 'L7', createdAt: 100, box: 1, dueAt: day(-2) });
-  const ids = pickSession([newer, overdue], NOW, { sessionSize: 10, newPerRound: 0 }).map((x) => x.id);
+  const ids = pickSession([newer, overdue], NOW, { sessionSize: 10 }).map((x) => x.id);
   assert.deepEqual(ids, ['overdue', 'newer']);
 });
 
@@ -203,11 +201,11 @@ test('dueCards: 只含今天到期的学过的词，按复习优先级排序（�
   assert.equal(dueCards([future, fresh], NOW).length, 0);
 });
 
-test('pickSession: sessionSize 为 all 时，新词（受每天上限）和到期词全部选出', () => {
+test('pickSession: sessionSize 为 all 时，有新词就出全部新词，没有新词再出全部到期词', () => {
   const due = [1, 2, 3].map((i) => seen({ id: 'd' + i, dueAt: day(-i), box: 1 }));
   const fresh = [1, 2, 3, 4].map((i) => card({ id: 'n' + i, createdAt: i }));
-  const ids = pickSession([...due, ...fresh], NOW, { sessionSize: 'all', newPerRound: 2 }).map((x) => x.id);
-  assert.deepEqual(ids, ['n1', 'n2', 'd3', 'd2', 'd1']);
+  assert.deepEqual(pickSession([...due, ...fresh], NOW, { sessionSize: 'all' }).map((x) => x.id), ['n1', 'n2', 'n3', 'n4']);
+  assert.deepEqual(pickSession(due, NOW, { sessionSize: 'all' }).map((x) => x.id), ['d3', 'd2', 'd1']);
 });
 
 test('pickPractice: size 为 all 时返回所有学过的词', () => {
