@@ -58,3 +58,9 @@ td.pick { width: 44px; }
 .pad-guess { font-size: 28px; font-weight: 600; height: 34px; color: #2563eb; }
 .pad-clear { font-size: 14px; padding: 2px 10px; border-radius: 6px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; }
 .pad-cells.locked { opacity: .6; }
+
+/* 听写页：本轮词表弹层 */
+.overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center;
+           background: rgba(0, 0, 0, .35); padding: 40px 20px; overflow-y: auto; }
+.modal { width: 100%; max-width: 640px; max-height: calc(100vh - 80px); overflow-y: auto; }
+.modal h2 { margin: 0; }

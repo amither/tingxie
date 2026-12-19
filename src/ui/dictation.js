@@ -109,6 +109,23 @@ export async function render(root, { navigate }) {
     submit.onclick = onSubmit;
     widget.input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') onSubmit(); });
 
+    // 本轮词表弹层：显示这轮要听写的所有词和状态，点“关闭”或空白处收起
+    const showWordList = () => {
+      const remaining = new Set(session.queue);
+      const cur = currentId(session);
+      const overlay = h('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) overlay.remove(); } },
+        h('div', { class: 'modal card' },
+          h('div', { class: 'row spread' },
+            h('h2', {}, `本轮词表（${picked.length} 个）`),
+            h('button', { class: 'secondary small', onclick: () => overlay.remove() }, '关闭')),
+          h('table', {}, ...picked.map((c, i) => h('tr', {},
+            h('td', { class: 'muted' }, `${i + 1}`),
+            h('td', {}, c.en),
+            h('td', {}, c.zh),
+            h('td', { class: 'muted' }, remaining.has(c.id) ? (c.id === cur ? '当前' : '待听写') : '已完成'))))));
+      root.append(overlay);
+    };
+
     // 输入框模式下键盘会盖住屏幕下半部分：提交按钮放在输入框右边，退出放到顶部，关键内容都留在上半屏
     const { done, total } = stats(session);
     progressEl.textContent = `${label}${Math.min(done + 1, total)} / ${total}`;
@@ -116,7 +133,7 @@ export async function render(root, { navigate }) {
       h('div', { class: 'topbar' },
         h('button', { class: 'secondary small', onclick: () => navigate('home') }, '退出'),
         progressEl,
-        h('span', { class: 'topbar-gap' })), // 占位，让进度居中；输入方式在设置页里改
+        h('button', { class: 'secondary small', onclick: showWordList }, '本轮词表')),
       h('div', { class: 'zh' }, card.zh,
         h('button', { class: 'secondary small speaker', 'aria-label': '听中文发音', onclick: () => speakChinese(card.zh) }, '🔊')),
       h('div', { class: 'row center' }, h('button', { class: 'secondary small', onclick: () => speak(card.en) }, '🔊 听发音')),
