@@ -1,5 +1,5 @@
 import { h, mount } from './dom.js';
-import { getAllCards, getSettings, saveSettings, putCards } from '../data/store.js';
+import { getAllCards, getSettings, putCards } from '../data/store.js';
 import { pickSession, pickPractice, isNew, gradeCorrect, markWrong, markRetryCorrect } from '../core/scheduler.js';
 import { createSession, currentId, answer, isFinished, stats } from '../core/session.js';
 import { speak, speakChinese } from '../platform/speech.js';
@@ -108,14 +108,6 @@ export async function render(root, { navigate }) {
     submit.onclick = onSubmit;
     widget.input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') onSubmit(); });
 
-    const switchMode = async () => {
-      if (locked) return; // 已提交、等着点“知道了”时不切换
-      mode = mode === 'pad' ? 'keyboard' : 'pad';
-      await saveSettings({ inputMode: mode });
-      await ensureMode();
-      showQuestion(); // 同一题，换个方式重新写
-    };
-
     // 输入框模式下键盘会盖住屏幕下半部分：提交按钮放在输入框右边，退出放到顶部，关键内容都留在上半屏
     const { done, total } = stats(session);
     progressEl.textContent = `${label}${Math.min(done + 1, total)} / ${total}`;
@@ -123,7 +115,7 @@ export async function render(root, { navigate }) {
       h('div', { class: 'topbar' },
         h('button', { class: 'secondary small', onclick: () => navigate('home') }, '退出'),
         progressEl,
-        h('button', { class: 'secondary small', onclick: switchMode }, mode === 'pad' ? '⌨️ 用输入法' : '✍️ 用手写板')),
+        h('span', { class: 'topbar-gap' })), // 占位，让进度居中；输入方式在设置页里改
       h('div', { class: 'zh' }, card.zh,
         h('button', { class: 'secondary small speaker', 'aria-label': '听中文发音', onclick: () => speakChinese(card.zh) }, '🔊')),
       h('div', { class: 'row center' }, h('button', { class: 'secondary small', onclick: () => speak(card.en) }, '🔊 听发音')),
