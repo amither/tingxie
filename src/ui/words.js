@@ -1,10 +1,13 @@
 import { h, mount } from './dom.js';
 import { getAllCards, putCards, deleteCard } from '../data/store.js';
-import { isNew } from '../core/scheduler.js';
+import { isNew, setBox, INTERVAL_DAYS } from '../core/scheduler.js';
 import { setPicked } from './selection.js';
 
 // 勾选的词；改/重置/删之后页面会重新渲染，所以放在模块里保留
 const chosen = new Set();
+const BOX_OPTIONS = INTERVAL_DAYS.map((days, box) => ({
+  box, short: `盒${box}`, label: days === 0 ? `盒${box}（今天）` : `盒${box}（${days} 天后）`,
+}));
 
 function dueText(c, now) {
   if (isNew(c)) return '新词';
@@ -28,11 +31,34 @@ export async function render(root, { navigate }) {
     const zh = prompt('中文', c.zh); if (zh === null) return;
     if (en.trim() && zh.trim()) { await putCards([{ ...c, en: en.trim(), zh: zh.trim() }]); reload(); }
   };
+  // 单个词改盒子：到期日按盒子间隔自动算
+  const changeBox = async (c, box) => {
+    await putCards([setBox(c, box, new Date())]);
+    reload();
+  };
+  const boxSelect = (c) => {
+    const sel = h('select', { class: 'box-select', 'aria-label': `调整 ${c.en} 的盒子` },
+      ...(isNew(c) ? [h('option', { value: '', selected: true }, '新词')] : []),
+      ...BOX_OPTIONS.map((o) => h('option', { value: o.box, selected: !isNew(c) && o.box === c.box }, o.short)));
+    sel.addEventListener('change', () => { if (sel.value !== '') changeBox(c, Number(sel.value)); });
+    return sel;
+  };
 
   // 勾选只更新底部栏和各批次的“全选”，不重画整页
   const startBtn = h('button', { onclick: () => { setPicked([...chosen]); navigate('dictation'); } });
   const clearBtn = h('button', { class: 'secondary', onclick: () => { chosen.clear(); syncBoxes(); } }, '清空');
-  const selbar = h('div', { class: 'selbar' }, startBtn, clearBtn);
+  const batchBoxSel = h('select', { class: 'box-select', 'aria-label': '批量调整盒子' },
+    ...BOX_OPTIONS.map((o) => h('option', { value: o.box }, o.label)));
+  const batchBoxBtn = h('button', { class: 'secondary' }, '批量调整盒子');
+  batchBoxBtn.addEventListener('click', async () => {
+    const box = Number(batchBoxSel.value);
+    const now = new Date();
+    await putCards(cards.filter((c) => chosen.has(c.id)).map((c) => setBox(c, box, now)));
+    reload();
+  });
+  const selbar = h('div', { class: 'selbar' },
+    h('div', { class: 'row' }, startBtn, clearBtn),
+    h('div', { class: 'row batch-row' }, batchBoxSel, batchBoxBtn));
   const rowBoxes = new Map(); // id -> checkbox
   const batchBoxes = []; // [{ box, list }]
   function syncBoxes() {
@@ -41,13 +67,15 @@ export async function render(root, { navigate }) {
     startBtn.textContent = `听写选中的 ${chosen.size} 个词`;
     startBtn.disabled = chosen.size === 0;
     clearBtn.disabled = chosen.size === 0;
+    batchBoxBtn.disabled = chosen.size === 0;
+    batchBoxSel.disabled = chosen.size === 0;
   }
   const toggle = (id, on) => { if (on) chosen.add(id); else chosen.delete(id); syncBoxes(); };
 
   mount(root,
     h('h1', {}, `词表（${cards.length}）`),
     selbar,
-    h('div', { class: 'muted' }, '勾选今天要听写的词，再点上面的按钮开始。'),
+    h('div', { class: 'muted' }, '勾选今天要听写的词，再点上面的按钮开始；也可以勾选多个词后批量调整盒子。'),
     ...newestFirst.map(([batch, list]) => {
       const allBox = h('input', { type: 'checkbox', 'aria-label': `全选 ${batch}` });
       allBox.addEventListener('change', () => { for (const c of list) { if (allBox.checked) chosen.add(c.id); else chosen.delete(c.id); } syncBoxes(); });
@@ -61,7 +89,7 @@ export async function render(root, { navigate }) {
           return h('tr', {},
             h('td', { class: 'pick' }, box),
             h('td', {}, c.en), h('td', {}, c.zh),
-            h('td', { class: 'muted' }, `盒${c.box} · ${dueText(c, now)}`),
+            h('td', {}, h('div', { class: 'row box-cell' }, boxSelect(c), h('span', { class: 'muted' }, dueText(c, now)))),
             h('td', {}, h('div', { class: 'row' },
               h('button', { class: 'small secondary', onclick: () => edit(c) }, '改'),
               h('button', { class: 'small secondary', onclick: async () => { await putCards([{ ...c, box: 0, dueAt: 0, reps: 0, lapses: 0, firstSeenAt: null, lastCorrectOn: null }]); reload(); } }, '重置'),

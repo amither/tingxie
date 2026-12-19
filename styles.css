@@ -40,8 +40,12 @@ tr.dup td { background: #fffbeb; }
 input[type=checkbox] { width: 28px; height: 28px; accent-color: var(--main); vertical-align: middle; }
 td.pick { width: 44px; }
 .batch-title { display: flex; align-items: center; gap: 12px; }
-.selbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; padding: 12px 0; background: var(--bg); }
+.selbar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; background: var(--bg); }
+.selbar .row { flex-wrap: nowrap; }
 .selbar button:first-child { flex: 1; }
+.selbar .batch-row .box-select { flex: 1; min-width: 0; }
+.box-select { width: auto; font-size: 18px; padding: 4px 6px; }
+.box-cell { flex-wrap: nowrap; gap: 6px; }
 /* 听写页：手写板 */
 /* 手写板用满整个屏幕宽度（不受 #app 的 820px 限制）：横屏时一行能放更多格子，长单词不会把“提交”挤出屏幕 */
 .pad-cells { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 4px;

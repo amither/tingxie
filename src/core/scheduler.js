@@ -54,6 +54,16 @@ export function markRetryCorrect(c, now) {
   };
 }
 
+// 手动设置盒子（词表里单个或批量调整）：到期日按盒子的间隔自动算（盒 0 = 今天，盒 1 = 1 天后，…）。
+// 新词设了盒子就当成已学词；清掉当天已写对记录，之后写对可以正常升级
+export function setBox(c, box, now = new Date()) {
+  const b = Math.max(0, Math.min(MAX_BOX, Math.round(Number(box))));
+  return {
+    ...c, box: b, dueAt: dayStart(now, INTERVAL_DAYS[b]),
+    firstSeenAt: c.firstSeenAt ?? now.getTime(), lastCorrectOn: null,
+  };
+}
+
 function newAvailable(cards, now, newPerDay) {
   const today = dayStart(now, 0);
   const newToday = cards.filter((c) => !isNew(c) && c.firstSeenAt >= today).length;

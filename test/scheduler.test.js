@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   INTERVAL_DAYS, newCard, isNew, gradeCorrect, markWrong, markRetryCorrect,
-  pickSession, pickPractice, summary, dueCards,
+  pickSession, pickPractice, summary, dueCards, setBox,
 } from '../src/core/scheduler.js';
 
 const NOW = new Date(2026, 10, 10, 15, 30); // 2026-11-10 15:30 本地时间
@@ -208,4 +208,33 @@ test('pickSession: sessionSize 为 all 时，新词（受每天上限）和到�
 test('pickPractice: size 为 all 时返回所有学过的词', () => {
   const learned = [1, 2, 3].map((i) => seen({ id: 'l' + i, box: i, dueAt: day(i) }));
   assert.equal(pickPractice(learned, 'all').length, 3);
+});
+
+test('setBox: 设置盒子并自动按间隔算到期日（盒 0 今天，盒 1 明天，盒 2 三天后……）', () => {
+  const c = seen({ box: 2, dueAt: day(5) });
+  assert.equal(setBox(c, 0, NOW).box, 0);
+  assert.equal(setBox(c, 0, NOW).dueAt, day(0));
+  assert.equal(setBox(c, 1, NOW).dueAt, day(1));
+  assert.equal(setBox(c, 2, NOW).dueAt, day(3));
+  assert.equal(setBox(c, 4, NOW).dueAt, day(14));
+  assert.equal(setBox(c, 5, NOW).dueAt, day(30));
+});
+
+test('setBox: 新词设了盒子就变成已学词；清掉当天已写对记录；不修改入参', () => {
+  const fresh = card();
+  const c = setBox(fresh, 2, NOW);
+  assert.equal(c.box, 2);
+  assert.equal(c.firstSeenAt, NOW.getTime());
+  assert.ok(!isNew(c));
+  assert.equal(c.dueAt, day(3));
+  const d = setBox(seen({ lastCorrectOn: day(0) }), 1, NOW);
+  assert.equal(d.lastCorrectOn, null);
+  assert.equal(fresh.box, 0);
+  assert.equal(fresh.firstSeenAt, null);
+});
+
+test('setBox: 超出 0–5 的范围会夹到边界', () => {
+  const c = seen({ box: 1 });
+  assert.equal(setBox(c, 9, NOW).box, 5);
+  assert.equal(setBox(c, -1, NOW).box, 0);
 });
