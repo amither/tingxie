@@ -197,3 +197,15 @@ test('dueCards: 只含今天到期的学过的词，按复习优先级排序（�
   assert.deepEqual(dueCards([a, b, overdue, future, fresh], NOW).map((x) => x.id), ['overdue', 'b', 'a']);
   assert.equal(dueCards([future, fresh], NOW).length, 0);
 });
+
+test('pickSession: sessionSize 为 all 时，新词（受每天上限）和到期词全部选出', () => {
+  const due = [1, 2, 3].map((i) => seen({ id: 'd' + i, dueAt: day(-i), box: 1 }));
+  const fresh = [1, 2, 3, 4].map((i) => card({ id: 'n' + i, createdAt: i }));
+  const ids = pickSession([...due, ...fresh], NOW, { sessionSize: 'all', newPerDay: 2 }).map((x) => x.id);
+  assert.deepEqual(ids, ['n1', 'n2', 'd3', 'd2', 'd1']);
+});
+
+test('pickPractice: size 为 all 时返回所有学过的词', () => {
+  const learned = [1, 2, 3].map((i) => seen({ id: 'l' + i, box: i, dueAt: day(i) }));
+  assert.equal(pickPractice(learned, 'all').length, 3);
+});

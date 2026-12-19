@@ -65,7 +65,23 @@ export async function render(root, { navigate }) {
     },
     () => { latestLine.textContent = '无法检查最新版本（可能没有网络）'; },
   );
-  const size = h('select', {}, ...[5, 10, 20].map((n) => h('option', { value: n, selected: n === settings.sessionSize }, `${n} 个`)));
+  // 每轮词数：全部要复习的词（'all'），或手动输入的正整数
+  const sizeAll = settings.sessionSize === 'all';
+  const sizeMode = h('select', {},
+    h('option', { value: 'count', selected: !sizeAll }, '手动输入数字'),
+    h('option', { value: 'all', selected: sizeAll }, '全部要复习的词'));
+  const sizeInput = h('input', { type: 'number', min: 1, step: 1, value: sizeAll ? 10 : settings.sessionSize });
+  const sizeRow = h('div', { class: 'row' }, sizeInput, h('span', { class: 'muted' }, '个'));
+  const sizeHint = h('div', { class: 'muted' });
+  const syncSize = () => {
+    const all = sizeMode.value === 'all';
+    sizeRow.style.display = all ? 'none' : '';
+    sizeHint.textContent = all
+      ? '每轮把当天的新词和到期要复习的词全部听完。'
+      : '每轮最多写这么多个词（新词和复习词都算在内）。';
+  };
+  sizeMode.addEventListener('change', syncSize);
+  syncSize();
   const newPer = h('input', { type: 'number', min: 0, max: 100, value: settings.newPerDay });
   const msg = h('div', { class: 'muted' });
   const modeSel = h('select', {},
@@ -97,7 +113,15 @@ export async function render(root, { navigate }) {
   const clearKey = async () => { await setDeepseekKey(''); showKeyState(''); };
 
   const save = async () => {
-    await saveSettings({ sessionSize: Number(size.value), newPerDay: Math.max(0, Number(newPer.value) || 0) });
+    let sessionSize;
+    if (sizeMode.value === 'all') {
+      sessionSize = 'all';
+    } else {
+      const n = Math.floor(Number(sizeInput.value));
+      if (!Number.isFinite(n) || n < 1) { msg.textContent = '每轮词数请填写 1 以上的整数'; return; }
+      sessionSize = n;
+    }
+    await saveSettings({ sessionSize, newPerDay: Math.max(0, Number(newPer.value) || 0) });
     msg.textContent = '已保存';
   };
   const testVoice = () => {
@@ -150,7 +174,7 @@ export async function render(root, { navigate }) {
 
   mount(root,
     h('h1', {}, '设置'),
-    h('div', { class: 'card' }, h('h2', {}, '每轮词数'), size, h('h2', {}, '每天新词上限'), newPer,
+    h('div', { class: 'card' }, h('h2', {}, '每轮词数'), sizeMode, sizeRow, sizeHint, h('h2', {}, '每天新词上限'), newPer,
       h('div', { class: 'row' }, h('button', { onclick: save }, '保存'), h('button', { class: 'secondary', onclick: () => navigate('rules') }, '📖 复习规则'))),
     h('div', { class: 'card' }, h('h2', {}, '听写输入方式'), modeSel,
       h('div', { class: 'muted' }, '下次开始听写时生效。')),

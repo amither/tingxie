@@ -78,13 +78,17 @@ export function dueCards(cards, now) {
   return cards.filter((c) => !isNew(c) && c.dueAt <= t).sort(reviewOrder(batchOrder(cards)));
 }
 
+// 每轮词数：正整数，或 'all' 表示全部要复习的词（不限每轮词数）
+const roundSize = (sessionSize) => (sessionSize === 'all' ? Infinity : sessionSize);
+
 export function pickSession(cards, now, { sessionSize, newPerDay }) {
   const byBatch = batchOrder(cards);
+  const size = roundSize(sessionSize);
   // 先取新词：最近导入的批次优先
   const pool = cards.filter(isNew).sort(byBatch);
-  const fresh = pool.slice(0, Math.min(sessionSize, newAvailable(cards, now, newPerDay)));
+  const fresh = pool.slice(0, Math.min(size, newAvailable(cards, now, newPerDay)));
   // 名额有剩余再用到期词补
-  const due = dueCards(cards, now).slice(0, sessionSize - fresh.length);
+  const due = dueCards(cards, now).slice(0, size - fresh.length);
   return fresh.concat(due);
 }
 
@@ -96,7 +100,7 @@ export function pickPractice(cards, size, exclude = new Set()) {
     .sort(reviewOrder(batchOrder(cards)));
   const fresh = learned.filter((c) => !exclude.has(c.id));
   const repeats = learned.filter((c) => exclude.has(c.id));
-  return fresh.concat(repeats).slice(0, size);
+  return fresh.concat(repeats).slice(0, roundSize(size));
 }
 
 export function summary(cards, now, { newPerDay }) {

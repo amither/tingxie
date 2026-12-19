@@ -40,7 +40,7 @@
 
 词条：`{ id, en, zh, batch, box(0–5), dueAt, reps, lapses, createdAt, firstSeenAt }`。`firstSeenAt` 为首次答题时间，初始 `null`；`null` 表示新词，并用于统计“今天已出现的新词数”。
 
-设置：`{ sessionSize: 10, newPerDay: 5 }`（家长可改，每轮词数可选 5/10/20）。
+设置：`{ sessionSize: 10, newPerDay: 5 }`（家长可改；`sessionSize` 为正整数，或 `'all'` 表示“全部要复习的词”）。
 
 ## 记忆算法
 
