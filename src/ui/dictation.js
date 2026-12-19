@@ -113,16 +113,24 @@ export async function render(root, { navigate }) {
     const showWordList = () => {
       const remaining = new Set(session.queue);
       const cur = currentId(session);
+      const rows = picked.map((c, i) => {
+        const nowCard = byId.get(c.id) ?? c; // 答题后盒子会变，显示最新的
+        const status = remaining.has(c.id) ? (c.id === cur ? '当前' : '待听写') : '已完成';
+        return h('tr', {},
+          h('td', { class: 'muted' }, `${i + 1}`),
+          h('td', {}, c.en),
+          h('td', {}, c.zh),
+          h('td', { class: 'muted' }, `盒${nowCard.box}`),
+          h('td', { class: 'muted' }, status));
+      });
       const overlay = h('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) overlay.remove(); } },
         h('div', { class: 'modal card' },
           h('div', { class: 'row spread' },
             h('h2', {}, `本轮词表（${picked.length} 个）`),
             h('button', { class: 'secondary small', onclick: () => overlay.remove() }, '关闭')),
-          h('table', {}, ...picked.map((c, i) => h('tr', {},
-            h('td', { class: 'muted' }, `${i + 1}`),
-            h('td', {}, c.en),
-            h('td', {}, c.zh),
-            h('td', { class: 'muted' }, remaining.has(c.id) ? (c.id === cur ? '当前' : '待听写') : '已完成'))))));
+          h('table', {},
+            h('tr', {}, h('th', {}, '#'), h('th', {}, '英文'), h('th', {}, '中文'), h('th', {}, '盒子'), h('th', {}, '状态')),
+            ...rows)));
       root.append(overlay);
     };
 
