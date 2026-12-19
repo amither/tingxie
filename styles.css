@@ -22,7 +22,7 @@ button:disabled { opacity: .5; }
 .progress { font-size: 20px; color: #6b7280; text-align: center; }
 table { width: 100%; border-collapse: collapse; }
 td, th { padding: 6px; border-bottom: 1px solid #f3f4f6; text-align: left; font-size: 20px; }
-input[type=text], input[type=password], input[type=number], select { font-size: 22px; padding: 8px 10px; border: 2px solid #e5e7eb; border-radius: 10px; width: 100%; }
+input[type=text], input[type=password], input[type=number], input[type=search], select { font-size: 22px; padding: 8px 10px; border: 2px solid #e5e7eb; border-radius: 10px; width: 100%; }
 tr.flag td { background: #fef2f2; }
 tr.dup td { background: #fffbeb; }
 .zh .speaker { font-size: 28px; padding: 6px 14px; margin-left: 16px; vertical-align: middle; }
@@ -46,6 +46,8 @@ td.pick { width: 44px; }
 .selbar .batch-row .box-select { flex: 1; min-width: 0; }
 .box-select { width: auto; font-size: 18px; padding: 4px 6px; }
 .box-cell { flex-wrap: nowrap; gap: 6px; }
+.search-row { flex-wrap: nowrap; margin-bottom: 8px; }
+.search-row input { flex: 1; min-width: 0; }
 /* 听写页：手写板 */
 /* 手写板用满整个屏幕宽度（不受 #app 的 820px 限制）：横屏时一行能放更多格子，长单词不会把“提交”挤出屏幕 */
 .pad-cells { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 4px;
