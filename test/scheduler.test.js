@@ -122,6 +122,26 @@ test('pickSession: 新词优先从最近导入的批次选，批内保持导入�
   assert.deepEqual(ids, ['new1', 'new2', 'old1']);
 });
 
+test('pickSession: 到期词同一盒子、到期时间相同时，最近导入的批次优先，批内保持导入顺序', () => {
+  const mk = (id, batch, createdAt) => seen({ id, batch, createdAt, box: 1, dueAt: day(-1) });
+  const cards = [mk('old1', 'L7', 100), mk('old2', 'L7', 101), mk('new2', 'L8', 201), mk('new1', 'L8', 200), mk('oldest', 'L6', 50)];
+  const ids = pickSession(cards, NOW, { sessionSize: 10, newPerDay: 0 }).map((x) => x.id);
+  assert.deepEqual(ids, ['new1', 'new2', 'old1', 'old2', 'oldest']);
+});
+
+test('pickSession: 同盒子内到期早的仍然在前，不受导入时间影响', () => {
+  const newer = seen({ id: 'newer', batch: 'L9', createdAt: 900, box: 1, dueAt: day(0) });
+  const overdue = seen({ id: 'overdue', batch: 'L7', createdAt: 100, box: 1, dueAt: day(-2) });
+  const ids = pickSession([newer, overdue], NOW, { sessionSize: 10, newPerDay: 0 }).map((x) => x.id);
+  assert.deepEqual(ids, ['overdue', 'newer']);
+});
+
+test('pickPractice: 同一优先级内最近导入的批次优先', () => {
+  const a = seen({ id: 'a', batch: 'L7', createdAt: 100, box: 1, dueAt: day(1) });
+  const b = seen({ id: 'b', batch: 'L8', createdAt: 200, box: 1, dueAt: day(1) });
+  assert.deepEqual(pickPractice([a, b], 10).map((x) => x.id), ['b', 'a']);
+});
+
 test('pickPractice: 只练学过的词，盒子低的优先，同盒子按到期时间', () => {
   const a = seen({ id: 'a', box: 3, dueAt: day(5) });
   const b = seen({ id: 'b', box: 1, dueAt: day(4) });

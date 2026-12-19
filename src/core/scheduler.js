@@ -51,20 +51,28 @@ function newAvailable(cards, now, newPerDay) {
   return Math.max(0, newPerDay - newToday);
 }
 
+// 最近导入的批次排前面（批次的“导入时间”取批内最晚的 createdAt）；同一批按导入顺序
+function batchOrder(cards) {
+  const latest = new Map();
+  for (const c of cards) latest.set(c.batch, Math.max(latest.get(c.batch) ?? 0, c.createdAt));
+  return (a, b) => latest.get(b.batch) - latest.get(a.batch)
+    || (a.batch < b.batch ? -1 : a.batch > b.batch ? 1 : 0)
+    || a.createdAt - b.createdAt;
+}
+
+// 复习优先级：盒子低的优先，同盒子按到期时间早的优先；都相同时最近导入的批次优先
+const reviewOrder = (byBatch) => (a, b) => a.box - b.box || a.dueAt - b.dueAt || byBatch(a, b);
+
 export function pickSession(cards, now, { sessionSize, newPerDay }) {
   const t = now.getTime();
-  // 先取新词：最近导入的批次优先；批内按导入顺序（createdAt 升序）
-  const pool = cards.filter(isNew);
-  const latest = new Map();
-  for (const c of pool) latest.set(c.batch, Math.max(latest.get(c.batch) ?? 0, c.createdAt));
-  pool.sort((a, b) => latest.get(b.batch) - latest.get(a.batch)
-    || (a.batch < b.batch ? -1 : a.batch > b.batch ? 1 : 0)
-    || a.createdAt - b.createdAt);
+  const byBatch = batchOrder(cards);
+  // 先取新词：最近导入的批次优先
+  const pool = cards.filter(isNew).sort(byBatch);
   const fresh = pool.slice(0, Math.min(sessionSize, newAvailable(cards, now, newPerDay)));
-  // 名额有剩余再用到期词补：盒子低的优先，同盒子按到期时间
+  // 名额有剩余再用到期词补
   const due = cards
     .filter((c) => !isNew(c) && c.dueAt <= t)
-    .sort((a, b) => a.box - b.box || a.dueAt - b.dueAt)
+    .sort(reviewOrder(byBatch))
     .slice(0, sessionSize - fresh.length);
   return fresh.concat(due);
 }
@@ -74,7 +82,7 @@ export function pickSession(cards, now, { sessionSize, newPerDay }) {
 export function pickPractice(cards, size, exclude = new Set()) {
   const learned = cards
     .filter((c) => !isNew(c))
-    .sort((a, b) => a.box - b.box || a.dueAt - b.dueAt);
+    .sort(reviewOrder(batchOrder(cards)));
   const fresh = learned.filter((c) => !exclude.has(c.id));
   const repeats = learned.filter((c) => exclude.has(c.id));
   return fresh.concat(repeats).slice(0, size);
