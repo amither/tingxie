@@ -6,6 +6,7 @@ const routes = {
   dictation: () => import('./ui/dictation.js'),
   import: () => import('./ui/import.js'),
   words: () => import('./ui/words.js'),
+  review: () => import('./ui/review.js'),
   settings: () => import('./ui/settings.js'),
 };
 

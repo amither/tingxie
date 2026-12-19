@@ -63,17 +63,19 @@ function batchOrder(cards) {
 // 复习优先级：盒子低的优先，同盒子按到期时间早的优先；都相同时最近导入的批次优先
 const reviewOrder = (byBatch) => (a, b) => a.box - b.box || a.dueAt - b.dueAt || byBatch(a, b);
 
+// 今天到期要复习的词（学过的、到期时间已到），按听写时挑词的顺序排好
+export function dueCards(cards, now) {
+  const t = now instanceof Date ? now.getTime() : now;
+  return cards.filter((c) => !isNew(c) && c.dueAt <= t).sort(reviewOrder(batchOrder(cards)));
+}
+
 export function pickSession(cards, now, { sessionSize, newPerDay }) {
-  const t = now.getTime();
   const byBatch = batchOrder(cards);
   // 先取新词：最近导入的批次优先
   const pool = cards.filter(isNew).sort(byBatch);
   const fresh = pool.slice(0, Math.min(sessionSize, newAvailable(cards, now, newPerDay)));
   // 名额有剩余再用到期词补
-  const due = cards
-    .filter((c) => !isNew(c) && c.dueAt <= t)
-    .sort(reviewOrder(byBatch))
-    .slice(0, sessionSize - fresh.length);
+  const due = dueCards(cards, now).slice(0, sessionSize - fresh.length);
   return fresh.concat(due);
 }
 
@@ -89,8 +91,7 @@ export function pickPractice(cards, size, exclude = new Set()) {
 }
 
 export function summary(cards, now, { newPerDay }) {
-  const t = now.getTime();
-  const due = cards.filter((c) => !isNew(c) && c.dueAt <= t).length;
+  const due = dueCards(cards, now).length;
   const freshCount = cards.filter(isNew).length;
   return { due, newAvail: Math.min(freshCount, newAvailable(cards, now, newPerDay)) };
 }

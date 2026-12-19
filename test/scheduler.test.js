@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   INTERVAL_DAYS, newCard, isNew, gradeCorrect, markWrong, markRetryCorrect,
-  pickSession, pickPractice, summary,
+  pickSession, pickPractice, summary, dueCards,
 } from '../src/core/scheduler.js';
 
 const NOW = new Date(2026, 10, 10, 15, 30); // 2026-11-10 15:30 本地时间
@@ -161,4 +161,14 @@ test('pickPractice: 受 size 限制；排除的词排到后面，名额不够时
 test('pickPractice: 没有学过的词返回空数组', () => {
   assert.deepEqual(pickPractice([card({ id: 'n' })], 10), []);
   assert.deepEqual(pickPractice([], 10), []);
+});
+
+test('dueCards: 只含今天到期的学过的词，按复习优先级排序（盒子低→到期早→最近导入批次）', () => {
+  const overdue = seen({ id: 'overdue', box: 0, dueAt: day(-2), batch: 'L6', createdAt: 10 });
+  const a = seen({ id: 'a', box: 1, dueAt: day(-1), batch: 'L7', createdAt: 100 });
+  const b = seen({ id: 'b', box: 1, dueAt: day(-1), batch: 'L8', createdAt: 200 });
+  const future = seen({ id: 'future', box: 0, dueAt: day(1) });
+  const fresh = card({ id: 'fresh' });
+  assert.deepEqual(dueCards([a, b, overdue, future, fresh], NOW).map((x) => x.id), ['overdue', 'b', 'a']);
+  assert.equal(dueCards([future, fresh], NOW).length, 0);
 });
