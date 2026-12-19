@@ -64,12 +64,6 @@ export function setBox(c, box, now = new Date()) {
   };
 }
 
-function newAvailable(cards, now, newPerDay) {
-  const today = dayStart(now, 0);
-  const newToday = cards.filter((c) => !isNew(c) && c.firstSeenAt >= today).length;
-  return Math.max(0, newPerDay - newToday);
-}
-
 // 最近导入的批次排前面（批次的“导入时间”取批内最晚的 createdAt）；同一批按导入顺序
 function batchOrder(cards) {
   const latest = new Map();
@@ -91,12 +85,12 @@ export function dueCards(cards, now) {
 // 每轮词数：正整数，或 'all' 表示全部要复习的词（不限每轮词数）
 const roundSize = (sessionSize) => (sessionSize === 'all' ? Infinity : sessionSize);
 
-export function pickSession(cards, now, { sessionSize, newPerDay }) {
+export function pickSession(cards, now, { sessionSize, newPerRound }) {
   const byBatch = batchOrder(cards);
   const size = roundSize(sessionSize);
-  // 先取新词：最近导入的批次优先
+  // 先取新词：每轮最多 newPerRound 个，最近导入的批次优先
   const pool = cards.filter(isNew).sort(byBatch);
-  const fresh = pool.slice(0, Math.min(size, newAvailable(cards, now, newPerDay)));
+  const fresh = pool.slice(0, Math.min(size, newPerRound));
   // 名额有剩余再用到期词补
   const due = dueCards(cards, now).slice(0, size - fresh.length);
   return fresh.concat(due);
@@ -113,8 +107,8 @@ export function pickPractice(cards, size, exclude = new Set()) {
   return fresh.concat(repeats).slice(0, roundSize(size));
 }
 
-export function summary(cards, now, { newPerDay }) {
+export function summary(cards, now, { sessionSize, newPerRound }) {
   const due = dueCards(cards, now).length;
   const freshCount = cards.filter(isNew).length;
-  return { due, newAvail: Math.min(freshCount, newAvailable(cards, now, newPerDay)) };
+  return { due, newAvail: Math.min(freshCount, roundSize(sessionSize ?? Infinity), newPerRound) };
 }

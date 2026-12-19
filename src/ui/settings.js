@@ -82,7 +82,7 @@ export async function render(root, { navigate }) {
   };
   sizeMode.addEventListener('change', syncSize);
   syncSize();
-  const newPer = h('input', { type: 'number', min: 0, max: 100, value: settings.newPerDay });
+  const newPer = h('input', { type: 'number', min: 0, max: 100, value: settings.newPerRound });
   const msg = h('div', { class: 'muted' });
   const modeSel = h('select', {},
     h('option', { value: 'pad', selected: settings.inputMode === 'pad' }, '✍️ 手写板（应用自己识别，没有候选词）'),
@@ -121,7 +121,7 @@ export async function render(root, { navigate }) {
       if (!Number.isFinite(n) || n < 1) { msg.textContent = '每轮词数请填写 1 以上的整数'; return; }
       sessionSize = n;
     }
-    await saveSettings({ sessionSize, newPerDay: Math.max(0, Number(newPer.value) || 0) });
+    await saveSettings({ sessionSize, newPerRound: Math.max(0, Number(newPer.value) || 0) });
     msg.textContent = '已保存';
   };
   const testVoice = () => {
@@ -174,7 +174,7 @@ export async function render(root, { navigate }) {
 
   mount(root,
     h('h1', {}, '设置'),
-    h('div', { class: 'card' }, h('h2', {}, '每轮词数'), sizeMode, sizeRow, sizeHint, h('h2', {}, '每天新词上限'), newPer,
+    h('div', { class: 'card' }, h('h2', {}, '每轮词数'), sizeMode, sizeRow, sizeHint, h('h2', {}, '每轮新词上限'), newPer,
       h('div', { class: 'row' }, h('button', { onclick: save }, '保存'), h('button', { class: 'secondary', onclick: () => navigate('rules') }, '📖 复习规则'))),
     h('div', { class: 'card' }, h('h2', {}, '听写输入方式'), modeSel,
       h('div', { class: 'muted' }, '下次开始听写时生效。')),

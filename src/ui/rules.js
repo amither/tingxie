@@ -6,7 +6,7 @@ import { getSettings } from '../data/store.js';
 const BOX_ROWS = [1, 2, 3, 4, 5].map((box) => [box, INTERVAL_DAYS[box]]);
 
 export async function render(root, { navigate }) {
-  const { sessionSize, newPerDay } = await getSettings();
+  const { sessionSize, newPerRound } = await getSettings();
   mount(root,
     h('h1', {}, '复习规则'),
     h('div', { class: 'card' },
@@ -32,7 +32,7 @@ export async function render(root, { navigate }) {
       h('div', {}, sessionSize === 'all'
         ? '每轮词数设为“全部要复习的词”：每轮把当天的新词和到期要复习的词全部听完（设置里可改）。'
         : `每轮最多 ${sessionSize} 个词（设置里可手动改数字，或选“全部要复习的词”）。`),
-      h('div', {}, `先放新词：每天最多 ${newPerDay} 个（设置里可改）。当天已经出现过的新词也算进这个上限。`),
+      h('div', {}, `先放新词：每轮最多 ${newPerRound} 个（设置里可改），按每轮重新计算，不受当天已出过的新词影响。`),
       h('div', {}, '名额还有剩，再用到期要复习的词补。'),
       h('div', { class: 'muted' }, '新词顺序：最近导入的批次优先，同一批按导入顺序。'),
       h('div', { class: 'muted' }, '到期词顺序：① 盒子低的优先 → ② 同盒子到期早的优先 → ③ 都一样时最近导入的批次优先，同一批按导入顺序。'),
@@ -41,7 +41,7 @@ export async function render(root, { navigate }) {
     h('div', { class: 'card' },
       h('h2', {}, '4. 首页的数字'),
       h('div', {}, '“今天要复习 N 个词”：学过的、到期时间已到的词的总数，点“查看今天要复习的词”可以看到具体是哪些。'),
-      h('div', {}, '“新词 M 个”：今天还能出的新词数，受每天新词上限和剩余新词数限制。'),
+      h('div', {}, '“新词 M 个”：下一轮还能出的新词数，受每轮新词上限、每轮词数和剩余新词数限制。'),
     ),
     h('div', { class: 'card' },
       h('h2', {}, '5. 今天的任务做完后'),
